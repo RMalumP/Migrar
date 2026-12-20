@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pasando tu progreso a supuestosc1.com…</title></head>
+<body style="font-family:system-ui,sans-serif;text-align:center;padding:3em 1em">
+<p>Pasando tu progreso a supuestosc1.com…</p>
+<script>
+/* Puente de migración: lee el progreso guardado en rmalump.github.io (claves «supc1:*»)
+   y lo devuelve a supuestosc1.com en el fragmento (#), que no sale del navegador. */
+(function () {
+  var DESTINO = 'https://supuestosc1.com/';
+  var vuelta = new URLSearchParams(location.search).get('vuelta') || DESTINO;
+  if (!/^https:\/\/(www\.)?supuestosc1\.com\//.test(vuelta)) vuelta = DESTINO;
+  function ir(carga) { location.replace(vuelta + '#supc1-migra=' + (carga || '')); }
+  try {
+    var datos = {}, n = 0;
+    for (var i = 0; i < localStorage.length; i++) {
+      var k = localStorage.key(i);
+      if (k && k.indexOf('supc1:') === 0 && k.indexOf('supc1:sync-') !== 0) { datos[k] = localStorage.getItem(k); n++; }
+    }
+    if (!n) return ir('');
+    var bytes = new TextEncoder().encode(JSON.stringify(datos));
+    function b64(pref, u8) {
+      var s = '';
+      for (var j = 0; j < u8.length; j += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(j, j + 0x8000));
+      return (pref + btoa(s)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+    if (window.CompressionStream) {
+      var st = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
+      new Response(st).arrayBuffer().then(function (b) { ir(b64('z', new Uint8Array(b))); },
+                                          function () { ir(b64('j', bytes)); });
+    } else ir(b64('j', bytes));
+  } catch (e) { ir(''); }
+})();
+</script></body></html>
